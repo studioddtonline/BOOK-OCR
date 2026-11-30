@@ -1,13 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  getFtsIndexedTermCount,
   getImageStats,
   getQueueItemBySourceImage,
   isReviewed,
   listQueueItems,
   markQueueItemError,
-  rebuildFtsIndex,
   requeueSourceImage,
   retryAllErrors,
   retryQueueItems,
@@ -34,15 +32,6 @@ test("getImageStats: 総数・本文あり・レビュー済み・ラベル未�
   addImage(db, { text: "" });
   addImage(db, { text: null, reviewed: -1 });
   assert.deepEqual(getImageStats(db), { total: 3, withText: 1, reviewed: 1, unlabeled: 2 });
-});
-
-test("rebuildFtsIndex: 索引を作り直す", () => {
-  const db = memDb();
-  addImage(db, { text: "あいうえお" });
-  db.exec(`INSERT INTO images_fts(images_fts) VALUES ('delete-all')`);
-  assert.equal(getFtsIndexedTermCount(db), 0);
-  rebuildFtsIndex(db);
-  assert.equal(getFtsIndexedTermCount(db), 3);
 });
 
 // ---- listQueueItems / getQueueItemBySourceImage / markQueueItemError ---------

@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getFtsIndexedTermCount } from "../src/db/index.js";
 import { addImage, memDb, rows } from "./helpers.js";
 
 const match = (db: ReturnType<typeof memDb>, q: string) =>
@@ -50,32 +49,7 @@ test("DELETE トリガー: 削除した行は検索に出ない", () => {
   assert.deepEqual(match(db, "行の本"), [a]);
 });
 
-test("getFtsIndexedTermCount: 空なら0、本文を入れると増える", () => {
-  const db = memDb();
-  assert.equal(getFtsIndexedTermCount(db), 0);
-  addImage(db, { text: "あいうえお" }); // トライグラム3個
-  assert.equal(getFtsIndexedTermCount(db), 3);
-});
-
-test("getFtsIndexedTermCount: 何度呼んでも一時テーブルが残らず動く", () => {
-  const db = memDb();
-  addImage(db, { text: "あいうえお" });
-  getFtsIndexedTermCount(db);
-  assert.equal(getFtsIndexedTermCount(db), 3);
-});
-
-test("rebuild: 索引が壊れても source_images から再構築できる", () => {
-  const db = memDb();
-  const id = addImage(db, { text: "再構築の対象本文" });
-  db.exec(`INSERT INTO images_fts(images_fts) VALUES ('delete-all')`);
-  assert.equal(getFtsIndexedTermCount(db), 0);
-  assert.deepEqual(match(db, "再構築の"), []);
-  db.exec(`INSERT INTO images_fts(images_fts) VALUES ('rebuild')`);
-  assert.ok(getFtsIndexedTermCount(db) > 0);
-  assert.deepEqual(match(db, "再構築の"), [id]);
-});
-
-test("trigram は3文字未満のクエリでは常に0件(LIKE フォールバックが必要な理由)", () => {
+test("trigram は3文字未満のクエリでは常に0件", () => {
   const db = memDb();
   addImage(db, { text: "猫がいる" });
   assert.deepEqual(match(db, "猫"), []);

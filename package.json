@@ -1,6 +1,6 @@
 {
   "name": "book-ocr",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -18,8 +18,7 @@
     "status": "node --env-file-if-exists=.env dist/cli/index.js status",
     "queue": "node --env-file-if-exists=.env dist/cli/index.js queue",
     "requeue": "node --env-file-if-exists=.env dist/cli/index.js requeue",
-    "rescue": "node --env-file-if-exists=.env dist/cli/index.js rescue",
-    "reindex": "node --env-file-if-exists=.env dist/cli/index.js reindex"
+    "rescue": "node --env-file-if-exists=.env dist/cli/index.js rescue"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.126.0",
@@ -30,7 +29,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.1",
-    "ocr-search": "https://github.com/studioddtonline/OCR-SEARCH/releases/download/v0.2.0/ocr-search-0.2.0.tgz",
     "typescript": "^7.0.2"
   },
   "bin": {

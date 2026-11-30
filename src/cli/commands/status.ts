@@ -6,7 +6,7 @@ import type { Command } from "../types.js";
 
 const USAGE = `使い方: book-ocr status
 
-  DBの状態(件数・OCR待ちキュー・索引・スキーマ番号)と、error になっている行を表示します。`;
+  DBの状態(件数・OCR待ちキュー・スキーマ番号)と、error になっている行を表示します。`;
 
 export const command: Command = {
   usage: USAGE,

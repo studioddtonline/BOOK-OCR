@@ -179,45 +179,6 @@ test("ingest: 8桁ランダム付きの作業ファイル名はIDごとに衝突
   assert.equal(readdirSync(p.workDir).length, 3);
 });
 
-// ---- reindex -------------------------------------------------------------
-
-/** reindex の検証用に、OCR済み4件 + OCR未完了1件を入れる。 */
-function seedOcrRows(dbPath: string) {
-  const db = open(dbPath);
-  const ins = db.prepare("INSERT INTO source_images (file_path, file_name, ocr_text, reviewed) VALUES (?, ?, ?, ?)");
-  ins.run("本A", "1.webp", "吾輩は猫である。名前はまだ無い。", 0);
-  ins.run("本A", "2.webp", "どこで生れたか頓と見当がつかぬ。猫の話。", 1);
-  ins.run("本B", "3.webp", "宮崎駿監督のアニメについて", 0);
-  ins.run("本B", "4.webp", "宮崎駿監督の随筆", 0);
-  ins.run(null, "5.webp", null, 0); // OCR未完了
-  db.close();
-}
-
-/** 全文検索の索引(images_fts)を、フレーズで直接引いたときのヒット数。検索そのものは ocr-search の責務。 */
-function ftsHits(dbPath: string, phrase: string): number {
-  const db = open(dbPath);
-  try {
-    return rows(db, "SELECT rowid FROM images_fts WHERE images_fts MATCH ?", `"${phrase}"`).length;
-  } finally {
-    db.close();
-  }
-}
-
-test("reindex: 壊れた索引を作り直し、前後のトライグラム数を表示する", (t) => {
-  const p = makeProject(t);
-  runCli("init-db", [], p.configPath);
-  seedOcrRows(p.dbPath);
-  assert.equal(ftsHits(p.dbPath, "宮崎駿"), 2, "トリガーで索引済み");
-  const db = open(p.dbPath);
-  db.exec(`INSERT INTO images_fts(images_fts) VALUES ('delete-all')`);
-  db.close();
-  assert.equal(ftsHits(p.dbPath, "宮崎駿"), 0, "索引を壊した");
-  const r = runCli("reindex", [], p.configPath);
-  assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /索引済みトライグラム数: 0 -> \d+ \(source_images総数: 5\)/);
-  assert.equal(ftsHits(p.dbPath, "宮崎駿"), 2, "再構築で検索できる");
-});
-
 // ---- 統合CLI(book-ocr) ---------------------------------------------------
 
 test("book-ocr: 引数なし・help はコマンド一覧を表示する", (t) => {
@@ -228,7 +189,7 @@ test("book-ocr: 引数なし・help はコマンド一覧を表示する", (t) =
       encoding: "utf-8",
     });
     assert.equal(r.status, 0);
-    for (const c of ["init-db", "ingest", "worker", "status", "queue", "requeue", "rescue", "reindex"]) {
+    for (const c of ["init-db", "ingest", "worker", "status", "queue", "requeue", "rescue"]) {
       assert.ok(r.stdout.includes(c), `${c} が一覧にある`);
     }
   }
@@ -242,19 +203,9 @@ test("book-ocr: 不明なコマンドは一覧つきのエラー(exit 1)", (t) =
   assert.match(r.stderr, /ingest/);
 });
 
-test("book-ocr search: 廃止の案内(ocr-search への移行先)を出して exit 1。コマンド一覧には出ない", (t) => {
-  const p = makeProject(t);
-  const r = runCli("search", ["猫"], p.configPath);
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /search コマンドは v0\.5\.0 で廃止/);
-  assert.match(r.stderr, /ocr-search search --database=/);
-  assert.match(r.stderr, /search-japanese/);
-  assert.ok(!r.stderr.includes("不明なコマンドです"), "一般の不明コマンドとは区別する");
-});
-
 test("全コマンドで --help が使え、exit 0 で使い方を表示する", (t) => {
   const p = makeProject(t);
-  for (const c of ["init-db", "ingest", "worker", "status", "queue", "requeue", "rescue", "reindex"]) {
+  for (const c of ["init-db", "ingest", "worker", "status", "queue", "requeue", "rescue"]) {
     const r = runCli(c, ["--help"], p.configPath);
     assert.equal(r.status, 0, `${c}: ${r.stderr}`);
     assert.match(r.stdout, /使い方/, c);
@@ -263,7 +214,7 @@ test("全コマンドで --help が使え、exit 0 で使い方を表示する",
 
 test("全コマンドで、未知のオプションは使い方つきで exit 1", (t) => {
   const p = makeProject(t);
-  for (const c of ["init-db", "ingest", "worker", "status", "queue", "requeue", "rescue", "reindex"]) {
+  for (const c of ["init-db", "ingest", "worker", "status", "queue", "requeue", "rescue"]) {
     const r = runCli(c, ["--no-such-option"], p.configPath);
     assert.equal(r.status, 1, c);
     assert.match(r.stderr, /使い方/, c);

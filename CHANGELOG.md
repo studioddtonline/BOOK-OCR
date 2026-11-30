@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 — 検索機能を除去
+
+検索は別プロジェクト(BOOK-OCR-WEB-UI)に移管されたため、このプロジェクトから検索関連の機能を除きました。
+**DBのスキーマは変わりません(マイグレーションなし)。** `images_fts` と同期トリガー(`source_images_ai` / `_ad` / `_au`)は、
+読み手(Web UI、ocr-mcp-server)との契約なので残しています。
+
+### 利用者から見える変更
+
+- **`reindex` コマンド(`npm run reindex`)を削除。** 索引の再構築が必要なときは、検索側から
+  `INSERT INTO images_fts(images_fts) VALUES ('rebuild')` を実行してください。
+- **`search` の廃止案内を削除。** `book-ocr search` は、一般の「不明なコマンド」エラーになります。
+- `status` から、索引済みトライグラム数(`fts5vocab`)の表示と、`reindex` の案内を削除。
+
+### 内部の変更
+
+- `src/search/`(`query` / `service` / `snippet` / `format` / `diagnostics`)、`src/cli/commands/search.ts`、
+  `src/db/fts.ts`(`getFtsIndexedTermCount` / `rebuildFtsIndex`)を削除。診断は `src/db/diagnostics.ts` に残しました。
+- devDependency の `ocr-search` と、契約テスト `test/ocr-search-contract.test.ts` を削除。
+- 検索・索引関連のテスト(`snippet` / `query` / `search-service` / `format-diagnostics`、`reindex` のe2e など)を削除。
+  トリガーによる索引の同期テスト(`test/db-fts.test.ts`)は、契約の守りとして残しています。
+
 ## 0.5.0 — 全文検索を ocr-search へ分離
 
 全文検索を、別パッケージ [ocr-search](https://github.com/studioddtonline/OCR-SEARCH)(v0.2.0)へ移しました。
